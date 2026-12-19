@@ -11,10 +11,14 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
         python: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+        exclude:
+          # GitHub's current Ubuntu runner has no Python 3.9 build (3.9 is end-of-life); macOS still covers 3.9.
+          - os: ubuntu-latest
+            python: "3.9"
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
       - name: Self-test (from source)
@@ -26,7 +30,7 @@ jobs:
   action:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Make a sample repo with RSA-2048
         run: |
           mkdir -p "$RUNNER_TEMP/sample/src"
@@ -44,6 +48,6 @@ jobs:
   docker:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: docker build -t rsa-2048-audit .
       - run: docker run --rm rsa-2048-audit selftest | tail -1
