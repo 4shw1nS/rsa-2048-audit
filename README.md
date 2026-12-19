@@ -1,5 +1,7 @@
 # rsa-2048-audit
 
+[![ci](https://github.com/4shw1nS/rsa-2048-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/4shw1nS/rsa-2048-audit/actions/workflows/ci.yml) [![release](https://img.shields.io/github/v/release/4shw1nS/rsa-2048-audit)](https://github.com/4shw1nS/rsa-2048-audit/releases) [![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+
 **One scan, one answer: does this system need to migrate to post-quantum cryptography, and who has to change what?**
 
 rsa-2048-audit assumes RSA-2048 is already broken. It turns a system's source code, config, dependencies, keys and certificates, binaries, git history and live endpoints into **one migration verdict per target**. Every finding names its owner (code, config, dependency, infrastructure, key material, vendor or endpoint) and says whether recorded traffic or data is already exposed ("harvest now, decrypt later"). It covers RSA of every size and the other public-key algorithms a quantum computer breaks the same way: elliptic-curve crypto, Diffie-Hellman and DSA.
@@ -31,7 +33,7 @@ Most open-source tools answer one part of the question. CBOMkit inventories Java
 - **Full TLS cipher enumeration:** testssl.sh goes further, and this tool can import its results into the same verdict.
 - **Not a complete inventory:** treat the findings as a starting point. It found roughly half of the real crypto sites in exhaustive audits.
 
-> **Status:** v1.12.0. Detection is frozen at the evaluated version: v1.12 adds the CI gate and imports, and finds exactly what v1.11 finds. It has been verified on macOS with Python 3.13–3.15. The included CI workflow covers Linux and macOS with Python 3.9–3.13; check its status before relying on other platforms.
+> **Status:** v1.12.0. Detection is frozen at the evaluated version: v1.12 adds the CI gate and imports, and finds exactly what v1.11 finds. CI runs the selftest on Linux (Python 3.10–3.13) and macOS (Python 3.9–3.13), builds and tests the Docker image, and checks that the GitHub Action fails a build containing RSA-2048. It has also been run on macOS with Python 3.14–3.15. Windows is not tested.
 
 ---
 
@@ -475,6 +477,7 @@ Full method and numbers, including a comparison with CBOMkit, QuantumTrace and q
 - [METHODOLOGY.md](METHODOLOGY.md): why the scanner is built this way, the detection layers, the decision procedure, the cloud inventory commands and the remediation mapping.
 - [EVALUATION.md](EVALUATION.md): how it was evaluated, the full results and its limits.
 - [CHANGELOG.md](CHANGELOG.md): release history of the final versions.
+- [SECURITY.md](SECURITY.md): how to report a vulnerability in the scanner privately.
 
 ## License
 
