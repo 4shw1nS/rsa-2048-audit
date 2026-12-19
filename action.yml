@@ -1,0 +1,82 @@
+name: rsa-2048-audit
+description: Post-quantum migration gate. One verdict per target from code, config, dependencies, keys, binaries and history; fails on new quantum-vulnerable crypto.
+branding:
+  icon: shield
+  color: blue
+inputs:
+  path:
+    description: Directory to scan, relative to the workspace.
+    default: "."
+  fail-on:
+    description: "critical | high | medium | never"
+    default: critical
+  baseline:
+    description: Baseline file (from --write-baseline). Findings in it are reported but don't fail the job.
+    default: ""
+  changed-since:
+    description: "Only findings in files changed since this ref can fail the job, e.g. origin/main. Needs actions/checkout with fetch-depth: 0."
+    default: ""
+  suppressions:
+    description: Extra suppressions file. .rsa-2048-audit-suppressions.json at the scanned root is always honoured.
+    default: ""
+  import-cbom:
+    description: CycloneDX CBOM to merge (e.g. from CBOMkit). Optional.
+    default: ""
+  import-sarif:
+    description: SARIF to merge (e.g. from Semgrep or CodeQL). Optional.
+    default: ""
+  args:
+    description: Extra arguments for `rsa-2048-audit scan`.
+    default: ""
+  out:
+    description: Report directory.
+    default: rsa-2048-audit-report
+  selftest:
+    description: Run the self-test first ("true" or "false").
+    default: "true"
+outputs:
+  sarif:
+    description: Path to the SARIF file, for github/codeql-action/upload-sarif.
+    value: ${{ steps.scan.outputs.sarif }}
+  exit-code:
+    description: 0 = gate passed, 1 = findings failed the gate, 2 = a target couldn't be scanned or the inputs were invalid.
+    value: ${{ steps.scan.outputs.exit-code }}
+runs:
+  using: composite
+  steps:
+    - name: Self-test
+      if: inputs.selftest == 'true'
+      shell: bash
+      run: python3 -P -m rsa2048_audit selftest > "$RUNNER_TEMP/rsa-2048-audit-selftest.log" 2>&1 || { cat "$RUNNER_TEMP/rsa-2048-audit-selftest.log"; exit 2; }
+      env:
+        PYTHONPATH: ${{ github.action_path }}
+    - name: Scan
+      id: scan
+      shell: bash
+      env:
+        PYTHONPATH: ${{ github.action_path }}
+        IN_PATH: ${{ inputs.path }}
+        IN_FAIL_ON: ${{ inputs.fail-on }}
+        IN_BASELINE: ${{ inputs.baseline }}
+        IN_CHANGED: ${{ inputs.changed-since }}
+        IN_SUPPRESSIONS: ${{ inputs.suppressions }}
+        IN_CBOM: ${{ inputs.import-cbom }}
+        IN_SARIF: ${{ inputs.import-sarif }}
+        IN_ARGS: ${{ inputs.args }}
+        IN_OUT: ${{ inputs.out }}
+      run: |
+        set +e
+        cmd=(python3 -P -m rsa2048_audit scan "$IN_PATH" --profile ci --fail-on "$IN_FAIL_ON" --out "$IN_OUT")
+        [ -n "$IN_BASELINE" ] && cmd+=(--baseline "$IN_BASELINE")
+        [ -n "$IN_CHANGED" ] && cmd+=(--changed-since "$IN_CHANGED")
+        [ -n "$IN_SUPPRESSIONS" ] && cmd+=(--suppressions "$IN_SUPPRESSIONS")
+        [ -n "$IN_CBOM" ] && cmd+=(--import-cbom "$IN_CBOM")
+        [ -n "$IN_SARIF" ] && cmd+=(--import-sarif "$IN_SARIF")
+        # shellcheck disable=SC2206
+        [ -n "$IN_ARGS" ] && cmd+=($IN_ARGS)
+        "${cmd[@]}"
+        rc=$?
+        echo "sarif=$IN_OUT/results.sarif" >> "$GITHUB_OUTPUT"
+        echo "exit-code=$rc" >> "$GITHUB_OUTPUT"
+        [ -f "$IN_OUT/report.md" ] && head -c 60000 "$IN_OUT/report.md" >> "$GITHUB_STEP_SUMMARY"
+        exit $rc

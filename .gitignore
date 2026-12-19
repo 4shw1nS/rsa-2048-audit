@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+
+# Scanner output and clones (reports contain locations of private keys)
+rsa-2048-audit-report/
+rsa-2048-audit-work/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Left by export_public.sh
+.export-public-marker
+
+# Packaging
+build/
+dist/
+*.egg-info/

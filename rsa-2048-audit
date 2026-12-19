@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Launcher: run the rsa-2048-audit scanner from anywhere.
+#   ./rsa-2048-audit selftest
+#   ./rsa-2048-audit scan /path/to/repo
+# On Python 3.11+ it runs with -P, so the current directory is not put on the module path and a scanned
+# repo cannot shadow the scanner (e.g. with its own rsa2048_audit/ folder). On older Python, start it
+# from outside the directory you scan.
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export PYTHONPATH="$DIR${PYTHONPATH:+:$PYTHONPATH}"
+if python3 -I -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null; then
+  exec python3 -P -m rsa2048_audit "$@"
+fi
+exec python3 -m rsa2048_audit "$@"
